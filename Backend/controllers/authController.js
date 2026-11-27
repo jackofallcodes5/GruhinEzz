@@ -134,7 +134,26 @@ async function checkSession(req, res) {
 }
 
 // POST /api/auth/logout
-function logout(req, res) {
+async function logout(req, res) {
+  try {
+    const sessionToken = req.cookies?.gruhinezz_session || req.headers.authorization?.replace("Bearer ", "");
+    if (sessionToken) {
+      await userModel.deleteVerificationSession(sessionToken);
+    }
+  } catch (err) {
+    console.error("logout session cleanup error:", err);
+  }
+
+  const isProd = process.env.NODE_ENV === "production";
+  const cookieOptions = {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
+    path: "/",
+  };
+
+  res.clearCookie("gruhinezz_session", cookieOptions);
+  res.clearCookie("gruhinezz_token", cookieOptions);
   res.clearCookie("gruhinezz_session");
   res.clearCookie("gruhinezz_token");
   return res.status(200).json({ message: "Logged out successfully." });

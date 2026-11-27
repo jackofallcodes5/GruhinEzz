@@ -88,6 +88,15 @@ export default function AppRoutes() {
   const [verifiedUser, setVerifiedUser] = useState(null);
 
   useEffect(() => {
+    function handleAuthChange() {
+      const token = localStorage.getItem("gruhinezz_token");
+      if (!token) {
+        setVerifiedUser(null);
+      }
+    }
+    window.addEventListener("storage", handleAuthChange);
+    window.addEventListener("gruhinezz_auth_change", handleAuthChange);
+
     async function verifyCookieSession() {
       const existingToken = localStorage.getItem("gruhinezz_token");
       const existingUser = localStorage.getItem("gruhinezz_user");
@@ -109,15 +118,23 @@ export default function AppRoutes() {
           if (!localStorage.getItem("gruhinezz_token")) {
             localStorage.setItem("gruhinezz_token", "cookie-verified-token");
           }
+        } else {
+          setVerifiedUser(null);
         }
       } catch (err) {
         console.warn("Session check failed:", err.message);
+        setVerifiedUser(null);
       } finally {
         setCheckingSession(false);
       }
     }
 
     verifyCookieSession();
+
+    return () => {
+      window.removeEventListener("storage", handleAuthChange);
+      window.removeEventListener("gruhinezz_auth_change", handleAuthChange);
+    };
   }, []);
 
   function getRoleDashboardPath() {
@@ -156,7 +173,7 @@ export default function AppRoutes() {
       <Route
         path="/"
         element={
-          verifiedUser || localStorage.getItem("gruhinezz_token") ? (
+          verifiedUser && localStorage.getItem("gruhinezz_token") ? (
             <Navigate to={getRoleDashboardPath()} replace />
           ) : (
             <Navigate to="/signup" replace />
@@ -166,7 +183,7 @@ export default function AppRoutes() {
       <Route
         path="/signup"
         element={
-          verifiedUser || localStorage.getItem("gruhinezz_token") ? (
+          verifiedUser && localStorage.getItem("gruhinezz_token") ? (
             <Navigate to={getRoleDashboardPath()} replace />
           ) : (
             <SignUpPage />
@@ -176,7 +193,7 @@ export default function AppRoutes() {
       <Route
         path="/login"
         element={
-          verifiedUser || localStorage.getItem("gruhinezz_token") ? (
+          verifiedUser && localStorage.getItem("gruhinezz_token") ? (
             <Navigate to={getRoleDashboardPath()} replace />
           ) : (
             <LoginPage />

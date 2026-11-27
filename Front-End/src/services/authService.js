@@ -45,6 +45,34 @@ export async function logoutUser() {
   } catch (err) {
     console.warn("Logout error:", err.message);
   }
+
+  // Clear all auth and session keys in localStorage & sessionStorage
   localStorage.removeItem("gruhinezz_token");
   localStorage.removeItem("gruhinezz_user");
+  localStorage.removeItem("gruhinezz_session");
+  try {
+    sessionStorage.clear();
+  } catch (e) {}
+
+  // Clear all accessible browser cookies
+  try {
+    const cookies = document.cookie.split(";");
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i];
+      const eqPos = cookie.indexOf("=");
+      const name = eqPos > -1 ? cookie.substr(0, eqPos).trim() : cookie.trim();
+      if (name) {
+        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;`;
+        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=${window.location.hostname};`;
+      }
+    }
+  } catch (e) {
+    console.warn("Error clearing document cookies:", e);
+  }
+
+  // Notify any in-app listeners of auth state change
+  window.dispatchEvent(new Event("gruhinezz_auth_change"));
+
+  // Automatically and directly redirect to /login
+  window.location.replace("/login");
 }

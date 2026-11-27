@@ -72,6 +72,14 @@ async function getVerificationSession(sessionToken) {
   return rows[0] || null;
 }
 
+async function deleteVerificationSession(sessionToken) {
+  if (!sessionToken) return;
+  await pool.query(
+    `DELETE FROM user_verifications WHERE session_token = $1`,
+    [sessionToken]
+  );
+}
+
 module.exports = {
   findByEmail,
   findByEmailAndRole,
@@ -80,4 +88,5 @@ module.exports = {
   markUserVerified,
   createVerificationSession,
   getVerificationSession,
+  deleteVerificationSession,
 };
