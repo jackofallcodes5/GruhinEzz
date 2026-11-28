@@ -29,6 +29,8 @@ export default function MyProductsView({ isVerified = true }) {
   const [editingProduct, setEditingProduct] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   // Add / Edit form state
   const [formData, setFormData] = useState({
@@ -171,7 +173,11 @@ export default function MyProductsView({ isVerified = true }) {
 
   const handleSaveProduct = async (e) => {
     e.preventDefault();
+    if (isSubmittingRef.current || isSaving) return;
     if (!formData.name || !formData.price) return;
+
+    isSubmittingRef.current = true;
+    setIsSaving(true);
 
     const img =
       formData.imageUrl.trim() ||
@@ -179,7 +185,7 @@ export default function MyProductsView({ isVerified = true }) {
 
     const payload = {
       id: editingProduct ? editingProduct.id : undefined,
-      title: formData.name,
+      title: formData.name.trim(),
       category: formData.category,
       price: Number(formData.price),
       originalPrice: Number(formData.originalPrice) || Number(formData.price),
@@ -192,6 +198,7 @@ export default function MyProductsView({ isVerified = true }) {
       const res = await apiClient.post("/seller/products", payload);
       if (res.data?.success) {
         showToast(editingProduct ? `Updated "${formData.name}" successfully!` : `Added "${formData.name}"!`);
+        setIsAddModalOpen(false);
         fetchSellerProducts();
       } else {
         alert("Failed to save product: " + (res.data?.message || "Unknown error"));
@@ -199,9 +206,10 @@ export default function MyProductsView({ isVerified = true }) {
     } catch (err) {
       console.error("Error saving product:", err);
       alert("Error saving product to server.");
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSaving(false);
     }
-
-    setIsAddModalOpen(false);
   };
 
   const handleDeleteProduct = async (id) => {
@@ -502,8 +510,10 @@ export default function MyProductsView({ isVerified = true }) {
                 {editingProduct ? "Edit Craft Listing" : "Add New Handmade Craft"}
               </h3>
               <button
+                type="button"
+                disabled={isSaving}
                 onClick={() => setIsAddModalOpen(false)}
-                className="text-[#7a6070] hover:text-[#48154c]"
+                className="text-[#7a6070] hover:text-[#48154c] disabled:opacity-40"
               >
                 <X size={20} />
               </button>
@@ -706,16 +716,19 @@ export default function MyProductsView({ isVerified = true }) {
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#e2d3c8] text-[#7a6070] hover:bg-[#f5ece6]"
+                  className="px-4 py-2.5 rounded-xl border border-[#e2d3c8] text-[#7a6070] hover:bg-[#f5ece6] disabled:opacity-40"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-gradient-to-r from-[#48154c] to-[#ae3a65] text-white font-bold rounded-xl shadow-xs hover:opacity-95"
+                  disabled={isSaving || uploadingImage}
+                  className="px-5 py-2.5 bg-gradient-to-r from-[#48154c] to-[#ae3a65] text-white font-bold rounded-xl shadow-xs hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
-                  {editingProduct ? "Save Changes" : "Publish Product"}
+                  {isSaving && <Loader2 size={14} className="animate-spin" />}
+                  {isSaving ? "Saving..." : (editingProduct ? "Save Changes" : "Publish Product")}
                 </button>
               </div>
             </form>

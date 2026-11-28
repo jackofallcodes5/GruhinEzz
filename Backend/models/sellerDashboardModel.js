@@ -48,6 +48,19 @@ async function upsertProduct(sellerId, data) {
     );
     return rows[0];
   } else {
+    // Prevent duplicate submissions within 5 seconds for the same seller and title
+    const { rows: recentDuplicates } = await pool.query(
+      `SELECT * FROM products
+       WHERE seller_id = $1 AND LOWER(TRIM(title)) = LOWER(TRIM($2)) AND created_at > NOW() - INTERVAL '5 seconds'
+       ORDER BY created_at DESC LIMIT 1`,
+      [sellerId, title]
+    );
+
+    if (recentDuplicates.length > 0) {
+      console.warn(`[upsertProduct] Prevented duplicate insertion for seller ${sellerId}, title "${title}". Returning existing product id: ${recentDuplicates[0].id}`);
+      return recentDuplicates[0];
+    }
+
     const { rows } = await pool.query(
       `INSERT INTO products
          (seller_id, title, description, price, original_price, discount_pct,
